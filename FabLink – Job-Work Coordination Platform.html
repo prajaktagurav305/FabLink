@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>FabLink – Job-Work Coordination</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{background:#f8fafc;font-family:Inter,system-ui,sans-serif;color:#0f172a}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect}=React;
+const AREAS=["Udyambag","Machhe","Auto Nagar","Other"];
+const SEED={users:[
+{id:"f1",role:"factory",name:"Sahyadri Castings (Demo)",owner:"R. Patil",email:"factory@demo.com",pw:"demo123",phone:"9800000001",area:"Udyambag"},
+{id:"w1",role:"workshop",name:"Shree Lathe Works (Demo)",owner:"S. Naik",email:"workshop@demo.com",pw:"demo123",phone:"9800000002",area:"Udyambag",machines:"CNC Lathe x2, VMC x1",capacity:"Up to 500 pcs/week",spec:"Turning, Milling",verified:true},
+{id:"w2",role:"workshop",name:"Machhe Precision (Demo)",owner:"A. Kulkarni",email:"machhe@demo.com",pw:"demo123",phone:"9800000003",area:"Machhe",machines:"VMC x2, Surface Grinder",capacity:"300 pcs/week",spec:"Milling, Grinding",verified:true},
+{id:"w3",role:"workshop",name:"Auto Nagar Fabricators (Demo)",owner:"M. Shaikh",email:"fab@demo.com",pw:"demo123",phone:"9800000004",area:"Auto Nagar",machines:"Welding, Press Brake",capacity:"1000 kg/week",spec:"Fabrication, Welding",verified:false}],
+jobs:[{id:"j1",factoryId:"f1",title:"Pump housing machining",process:"CNC Milling",qty:200,material:"Cast Iron",deadline:"2026-12-28",desc:"Finish machining of bore and flange faces. Drawing on request.",status:"open",progress:0,awarded:null,quotes:[{wid:"w1",price:420,days:12,note:"Can start Monday"},{wid:"w2",price:395,days:15,note:"Includes inspection report"}]}]};
+const load=()=>{try{const s=localStorage.getItem("fablink");if(s)return JSON.parse(s)}catch(e){}return SEED};
+const STAGES=["open","awarded","in progress","completed"];
+const Badge=({v})=>v?<span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">✔ Verified (demo)</span>:<span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">Unverified</span>;
+const Btn=({c="",...p})=><button {...p} className={"px-4 py-2 rounded-lg font-medium text-sm transition "+c}/>;
+const Inp=p=><input {...p} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"/>;
+const Card=({children,c=""})=><div className={"bg-white border border-slate-200 rounded-xl p-5 shadow-sm "+c}>{children}</div>;
+
+function Nav({user,onLogout,go}){return <header className="bg-slate-900 text-white sticky top-0 z-10"><div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+<button onClick={()=>go("home")} className="text-xl font-bold">⚙️ Fab<span className="text-orange-400">Link</span></button>
+<div className="flex items-center gap-3 text-sm">{user?<><span className="hidden sm:inline text-slate-300">{user.name} · {user.role}</span><Btn c="bg-slate-700 hover:bg-slate-600" onClick={onLogout}>Logout</Btn></>:<><Btn c="hover:bg-slate-800" onClick={()=>go("login")}>Login</Btn><Btn c="bg-orange-500 hover:bg-orange-600" onClick={()=>go("register")}>Register</Btn></>}</div></div></header>}
+
+function Landing({go}){return <div>
+<section className="bg-gradient-to-br from-slate-900 to-slate-700 text-white"><div className="max-w-6xl mx-auto px-4 py-20 text-center">
+<p className="text-orange-400 font-medium mb-3">Job-work coordination for Belagavi industry</p>
+<h1 className="text-4xl md:text-6xl font-extrabold mb-5">Empty Machines Meet Urgent Orders.</h1>
+<p className="max-w-2xl mx-auto text-slate-300 mb-8">FabLink connects factories with small and medium workshops in Udyambag, Machhe and Auto Nagar. Post a job, compare quotations and track progress, without repeated phone calls.</p>
+<div className="flex flex-wrap gap-3 justify-center"><Btn c="bg-orange-500 hover:bg-orange-600 text-base" onClick={()=>go("register","factory")}>I'm a Factory – Post a Job</Btn><Btn c="bg-white text-slate-900 hover:bg-slate-100 text-base" onClick={()=>go("register","workshop")}>I'm a Workshop – Find Work</Btn></div></div></section>
+<section className="max-w-6xl mx-auto px-4 py-14 grid md:grid-cols-3 gap-5">
+{[["📤","Post a job","Describe process, quantity, material and deadline in a minute."],["💬","Compare quotes","Workshops bid with price and lead time. Pick the best fit."],["📈","Track progress","Live status from award to delivery, all in one place."]].map(([i,t,d])=><Card key={t}><div className="text-3xl mb-2">{i}</div><h3 className="font-bold mb-1">{t}</h3><p className="text-sm text-slate-600">{d}</p></Card>)}</section>
+<p className="text-center text-xs text-slate-400 pb-10">Prototype. All companies and verification badges shown are demo data.</p></div>}
+
+function Auth({mode,role0,db,setDb,onAuth,go}){
+const [role,setRole]=useState(role0||"factory");const [f,setF]=useState({area:"Udyambag"});const [err,setErr]=useState("");
+const s=k=>e=>setF({...f,[k]:e.target.value});
+const submit=()=>{setErr("");
+if(mode==="login"){const u=db.users.find(u=>u.email===f.email&&u.pw===f.pw);return u?onAuth(u):setErr("Invalid email or password")}
+const need=role==="factory"?["name","owner","email","phone","pw"]:["name","owner","email","phone","pw","machines","capacity","spec"];
+if(need.some(k=>!f[k]))return setErr("Please fill all fields");
+if(db.users.some(u=>u.email===f.email))return setErr("Email already registered");
+const u={...f,id:"u"+Date.now(),role,verified:false};setDb({...db,users:[...db.users,u]});onAuth(u)};
+const demo=(e)=>setF({...f,email:e,pw:"demo123"});
+return <div className="max-w-md mx-auto px-4 py-10"><Card>
+<h2 className="text-2xl font-bold mb-4">{mode==="login"?"Welcome back":"Create account"}</h2>
+{mode==="register"&&<div className="flex gap-2 mb-4">{["factory","workshop"].map(r=><Btn key={r} onClick={()=>setRole(r)} c={"flex-1 capitalize "+(role===r?"bg-orange-500 text-white":"bg-slate-100")}>{r==="factory"?"Factory / Buyer":"Workshop / Vendor"}</Btn>)}</div>}
+<div className="space-y-3">
+{mode==="register"&&<><Inp placeholder={role==="factory"?"Company name":"Workshop name"} onChange={s("name")}/><Inp placeholder={role==="factory"?"Owner / manager name":"Owner name"} onChange={s("owner")}/></>}
+<Inp type="email" placeholder="Email" value={f.email||""} onChange={s("email")}/>
+{mode==="register"&&<><Inp placeholder="Phone number" onChange={s("phone")}/><select value={f.area} onChange={s("area")} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">{AREAS.map(a=><option key={a}>{a}</option>)}</select></>}
+{mode==="register"&&role==="workshop"&&<><Inp placeholder="Available machines (e.g. CNC Lathe x2)" onChange={s("machines")}/><Inp placeholder="Machine capacity" onChange={s("capacity")}/><Inp placeholder="Specialization" onChange={s("spec")}/></>}
+<Inp type="password" placeholder="Password" value={f.pw||""} onChange={s("pw")}/>
+{err&&<p className="text-sm text-red-600">{err}</p>}
+<Btn c="w-full bg-orange-500 hover:bg-orange-600 text-white" onClick={submit}>{mode==="login"?"Login":"Register"}</Btn></div>
+{mode==="login"&&<div className="mt-5 text-xs text-slate-600 border-t pt-3"><p className="font-semibold mb-2">Demo logins (password: demo123)</p><div className="flex flex-wrap gap-2"><Btn c="bg-slate-100 !py-1" onClick={()=>demo("factory@demo.com")}>Factory</Btn><Btn c="bg-slate-100 !py-1" onClick={()=>demo("workshop@demo.com")}>Workshop</Btn></div></div>}
+<p className="text-sm mt-4 text-slate-600">{mode==="login"?"New here? ":"Have an account? "}<button className="text-orange-600 font-medium" onClick={()=>go(mode==="login"?"register":"login")}>{mode==="login"?"Register":"Login"}</button></p>
+</Card></div>}
+
+const Stat=({l,v})=><Card><p className="text-xs text-slate-500">{l}</p><p className="text-2xl font-bold">{v}</p></Card>;
+const Progress=({p})=><div className="h-2 bg-slate-200 rounded-full overflow-hidden"><div className="h-full bg-orange-500 transition-all" style={{width:p+"%"}}/></div>;
+
+function Factory({user,db,setDb}){
+const [show,setShow]=useState(false);const [f,setF]=useState({process:"CNC Milling",material:"Mild Steel"});
+const mine=db.jobs.filter(j=>j.factoryId===user.id);const wk=id=>db.users.find(u=>u.id===id);
+const upd=(id,p)=>setDb({...db,jobs:db.jobs.map(j=>j.id===id?{...j,...p}:j)});
+const post=()=>{if(!f.title||!f.qty||!f.deadline)return;setDb({...db,jobs:[{id:"j"+Date.now(),factoryId:user.id,title:f.title,process:f.process,qty:+f.qty,material:f.material,deadline:f.deadline,desc:f.desc||"",status:"open",progress:0,awarded:null,quotes:[]},...db.jobs]});setShow(false);setF({process:"CNC Milling",material:"Mild Steel"})};
+const s=k=>e=>setF({...f,[k]:e.target.value});
+return <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+<div className="grid grid-cols-2 md:grid-cols-4 gap-4"><Stat l="Total jobs" v={mine.length}/><Stat l="Open" v={mine.filter(j=>j.status==="open").length}/><Stat l="In progress" v={mine.filter(j=>["awarded","in progress"].includes(j.status)).length}/><Stat l="Completed" v={mine.filter(j=>j.status==="completed").length}/></div>
+<div className="flex justify-between items-center"><h2 className="text-xl font-bold">My jobs</h2><Btn c="bg-orange-500 text-white hover:bg-orange-600" onClick={()=>setShow(!show)}>{show?"Cancel":"+ Post new job"}</Btn></div>
+{show&&<Card><div className="grid md:grid-cols-2 gap-3"><Inp placeholder="Job title" onChange={s("title")}/><select onChange={s("process")} className="border border-slate-300 rounded-lg px-3 py-2 text-sm">{["CNC Milling","Turning","Welding","Fabrication","Grinding","Casting finish"].map(a=><option key={a}>{a}</option>)}</select><Inp type="number" placeholder="Quantity" onChange={s("qty")}/><Inp placeholder="Material" value={f.material} onChange={s("material")}/><Inp type="date" onChange={s("deadline")}/><Inp placeholder="Description" onChange={s("desc")}/></div><Btn c="mt-3 bg-slate-900 text-white" onClick={post}>Publish job</Btn></Card>}
+{mine.length===0&&<p className="text-slate-500">No jobs yet.</p>}
+{mine.map(j=>{const low=Math.min(...j.quotes.map(q=>q.price),Infinity);const max=Math.max(...j.quotes.map(q=>q.price),1);
+return <Card key={j.id}><div className="flex flex-wrap justify-between gap-2"><div><h3 className="font-bold">{j.title}</h3><p className="text-sm text-slate-500">{j.process} · {j.qty} pcs · {j.material} · due {j.deadline}</p></div><span className="text-xs h-fit bg-orange-100 text-orange-700 px-2 py-1 rounded-full capitalize">{j.status}</span></div>
+{j.status==="open"&&<div className="mt-4 space-y-3"><p className="text-sm font-semibold">Quotations ({j.quotes.length})</p>{j.quotes.length===0&&<p className="text-sm text-slate-500">Waiting for workshops to quote.</p>}
+{j.quotes.map(q=>{const w=wk(q.wid);return <div key={q.wid} className="border rounded-lg p-3"><div className="flex flex-wrap justify-between items-center gap-2"><div><span className="font-medium text-sm">{w.name}</span> <Badge v={w.verified}/><p className="text-xs text-slate-500">{w.area} · {q.days} days · {q.note}</p></div><div className="flex items-center gap-3"><span className="font-bold">₹{q.price}/pc</span>{q.price===low&&<span className="text-xs text-emerald-600">Lowest</span>}<Btn c="bg-slate-900 text-white !py-1" onClick={()=>upd(j.id,{status:"awarded",awarded:q.wid})}>Accept</Btn></div></div><div className="h-1.5 mt-2 bg-slate-100 rounded"><div className="h-full bg-sky-500 rounded" style={{width:q.price/max*100+"%"}}/></div></div>})}</div>}
+{j.awarded&&<div className="mt-4"><p className="text-sm mb-1">Awarded to <b>{wk(j.awarded).name}</b> · {j.progress}% complete</p><Progress p={j.progress}/></div>}</Card>})}
+<h2 className="text-xl font-bold pt-2">Workshop directory</h2>
+<div className="grid md:grid-cols-3 gap-4">{db.users.filter(u=>u.role==="workshop").map(w=><Card key={w.id}><div className="flex justify-between mb-1"><h3 className="font-semibold text-sm">{w.name}</h3></div><Badge v={w.verified}/><p className="text-xs text-slate-600 mt-2">📍 {w.area}<br/>🛠 {w.machines}<br/>📦 {w.capacity}<br/>🎯 {w.spec}</p></Card>)}</div></div>}
+
+function Workshop({user,db,setDb}){
+const [q,setQ]=useState({});const upd=(jobs)=>setDb({...db,jobs});
+const open=db.jobs.filter(j=>j.status==="open");const mine=db.jobs.filter(j=>j.awarded===user.id);
+const fac=id=>db.users.find(u=>u.id===id);
+const send=j=>{const d=q[j.id]||{};if(!d.price||!d.days)return;upd(db.jobs.map(x=>x.id===j.id?{...x,quotes:[...x.quotes.filter(z=>z.wid!==user.id),{wid:user.id,price:+d.price,days:+d.days,note:d.note||""}]}:x))};
+const setP=(id,p)=>upd(db.jobs.map(x=>x.id===id?{...x,progress:p,status:p>=100?"completed":p>0?"in progress":"awarded"}:x));
+const set=(id,k)=>e=>setQ({...q,[id]:{...q[id],[k]:e.target.value}});
+return <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+<div className="grid grid-cols-2 md:grid-cols-4 gap-4"><Stat l="Open jobs" v={open.length}/><Stat l="Quotes sent" v={db.jobs.filter(j=>j.quotes.some(z=>z.wid===user.id)).length}/><Stat l="Won jobs" v={mine.length}/><Stat l="Status" v={user.verified?"Verified":"Pending"}/></div>
+<h2 className="text-xl font-bold">Jobs in Belagavi</h2>
+{open.length===0&&<p className="text-slate-500">No open jobs right now.</p>}
+{open.map(j=>{const mq=j.quotes.find(z=>z.wid===user.id);return <Card key={j.id}><h3 className="font-bold">{j.title}</h3><p className="text-sm text-slate-500">{fac(j.factoryId)?.name} · {j.process} · {j.qty} pcs · {j.material} · due {j.deadline}</p>{j.desc&&<p className="text-sm mt-1">{j.desc}</p>}
+<div className="flex flex-wrap gap-2 mt-3"><div className="w-32"><Inp type="number" placeholder="₹ per piece" defaultValue={mq?.price} onChange={set(j.id,"price")}/></div><div className="w-28"><Inp type="number" placeholder="Days" defaultValue={mq?.days} onChange={set(j.id,"days")}/></div><div className="flex-1 min-w-[140px]"><Inp placeholder="Note" defaultValue={mq?.note} onChange={set(j.id,"note")}/></div><Btn c="bg-orange-500 text-white hover:bg-orange-600" onClick={()=>send(j)}>{mq?"Update quote":"Submit quote"}</Btn></div>{mq&&<p className="text-xs text-emerald-600 mt-2">Quote submitted: ₹{mq.price}/pc, {mq.days} days</p>}</Card>})}
+<h2 className="text-xl font-bold">My awarded jobs</h2>
+{mine.length===0&&<p className="text-slate-500">No awarded jobs yet.</p>}
+{mine.map(j=><Card key={j.id}><div className="flex justify-between"><h3 className="font-bold">{j.title}</h3><span className="text-xs capitalize text-orange-700">{j.status}</span></div><p className="text-sm text-slate-500 mb-3">{fac(j.factoryId)?.name} · {j.qty} pcs · due {j.deadline}</p><Progress p={j.progress}/><div className="flex gap-2 mt-3">{[0,25,50,75,100].map(p=><Btn key={p} onClick={()=>setP(j.id,p)} c={"!px-3 !py-1 "+(j.progress===p?"bg-slate-900 text-white":"bg-slate-100")}>{p}%</Btn>)}</div></Card>)}</div>}
+
+function App(){
+const [db,setDbR]=useState(load);const [user,setUser]=useState(()=>{try{return JSON.parse(sessionStorage.getItem("fl_user"))}catch(e){return null}});
+const [page,setPage]=useState(user?"dash":"home");const [role0,setRole0]=useState();
+const setDb=d=>{setDbR(d);try{localStorage.setItem("fablink",JSON.stringify(d))}catch(e){}};
+const auth=u=>{setUser(u);try{sessionStorage.setItem("fl_user",JSON.stringify(u))}catch(e){}setPage("dash")};
+const logout=()=>{setUser(null);try{sessionStorage.removeItem("fl_user")}catch(e){}setPage("home")};
+const go=(p,r)=>{setRole0(r);setPage(p)};
+const cur=user&&db.users.find(u=>u.id===user.id)||user;
+return <><Nav user={cur} onLogout={logout} go={go}/>
+{page==="home"&&<Landing go={go}/>}
+{(page==="login"||page==="register")&&<Auth key={page+role0} mode={page} role0={role0} db={db} setDb={setDb} onAuth={auth} go={go}/>}
+{page==="dash"&&cur&&(cur.role==="factory"?<Factory user={cur} db={db} setDb={setDb}/>:<Workshop user={cur} db={db} setDb={setDb}/>)}</>}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
