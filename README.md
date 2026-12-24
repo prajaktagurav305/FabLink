@@ -41,20 +41,20 @@ FabLink aims to make this coordination more efficient and transparent.
 - View job specifications and deadlines.
 - Submit quotations with price
 
-##Live Website
+## Live Website
 
 https://fablink.ai.studio
 
-##Achievement
+## Achievement
 
 Selected among the Top 15 teams.
 
 Qualified for a 3-month incubation programme.
 
-##Project Objective
+## Project Objective
 
 To create a digital ecosystem that helps industries discover, connect with, and coordinate with job-work providers efficiently.
 
-##Project Status
+## Project Status
 
 Selected for a 3-month incubation programme.
