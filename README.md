@@ -40,3 +40,5 @@ FabLink aims to make this coordination more efficient and transparent.
 - Search and filter jobs based on requirements.
 - View job specifications and deadlines.
 - Submit quotations with price
+## Project Link
+https://fablink.ai.studio/
